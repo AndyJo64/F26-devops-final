@@ -1,0 +1,57 @@
+---
+- name: Deploy URL Shortener Application
+  hosts: workers
+  become: yes
+
+  tasks:
+    - name: Update apt package cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Docker, Git, and Python Docker
+      apt:
+        name:
+          - docker.io
+          - git
+          - python3-docker
+        state: present
+
+    - name: Ensure Docker is running and is enabled
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Clone application repo
+      git:
+        repo: https://github.com/AndyJo64/F26-devops-final.git
+        dest: /opt/url-shortener
+        version: master
+        update: yes
+
+    - name: Build URL shortener Docker image
+      community.docker.docker_image:
+        name: url-shortener
+        source: build
+        build:
+          path: /opt/url-shortener
+        state: present
+        force_source: yes
+
+    - name: Run URL shortener container
+      community.docker.docker_container:
+        name: url-shortener
+        image: url-shortener:latest
+        state: started
+        restart_policy: unless-stopped
+        ports:
+          - "3000:3000"
+        env:
+          BASE_URL: "http://146.148.65.181:3000"
+        recreate: yes
+        
+
+      
+
+
